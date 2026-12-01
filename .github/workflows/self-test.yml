@@ -41,6 +41,7 @@ jobs:
   check-run-test:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       checks: write
     steps:
       - uses: actions/checkout@v7

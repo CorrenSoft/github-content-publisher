@@ -58,21 +58,35 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token || github.token }}
         GITHUB_TOKEN: ${{ inputs.github-token || github.token }}
+        CONTENT_PUBLISHER_CHANNEL: ${{ inputs.channel }}
+        CONTENT_PUBLISHER_MODE: ${{ inputs.mode }}
+        CONTENT_PUBLISHER_APPEND_SEPARATOR: ${{ inputs.append-separator }}
+        CONTENT_PUBLISHER_BODY: ${{ inputs.body }}
+        CONTENT_PUBLISHER_BODY_FILE: ${{ inputs.body-file }}
+        CONTENT_PUBLISHER_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        CONTENT_PUBLISHER_GARBAGE_COLLECTOR: ${{ inputs.garbage-collector }}
+        CONTENT_PUBLISHER_MARKER_ID: ${{ inputs.marker-id }}
+        CONTENT_PUBLISHER_PR_NUMBER: ${{ inputs.pr-number }}
       run: |
         $ErrorActionPreference = 'Stop'
         $scriptPath = Join-Path $Env:GITHUB_ACTION_PATH 'src/publish.ps1'
 
-        # Coerce booleans from inputs (strings) to proper $true/$false
-        $failOnError = [System.Boolean]::Parse("${{ inputs.fail-on-error }}")
-        $gcEnabled  = [System.Boolean]::Parse("${{ inputs.garbage-collector }}")
+        $failOnError = $false
+        if (-not [System.Boolean]::TryParse($env:CONTENT_PUBLISHER_FAIL_ON_ERROR, [ref]$failOnError)) {
+          throw "Invalid fail-on-error value: '$env:CONTENT_PUBLISHER_FAIL_ON_ERROR'"
+        }
+        $gcEnabled = $false
+        if (-not [System.Boolean]::TryParse($env:CONTENT_PUBLISHER_GARBAGE_COLLECTOR, [ref]$gcEnabled)) {
+          throw "Invalid garbage-collector value: '$env:CONTENT_PUBLISHER_GARBAGE_COLLECTOR'"
+        }
 
         & $scriptPath `
-          -Channel '${{ inputs.channel }}' `
-          -Mode '${{ inputs.mode }}' `
-          -Body '${{ inputs.body }}' `
-          -BodyFile '${{ inputs.body-file }}' `
-          -MarkerId '${{ inputs.marker-id }}' `
-          -PrNumber '${{ inputs.pr-number }}' `
-          -AppendSeparator '${{ inputs.append-separator }}' `
+          -Channel $env:CONTENT_PUBLISHER_CHANNEL `
+          -Mode $env:CONTENT_PUBLISHER_MODE `
+          -Body $env:CONTENT_PUBLISHER_BODY `
+          -BodyFile $env:CONTENT_PUBLISHER_BODY_FILE `
+          -MarkerId $env:CONTENT_PUBLISHER_MARKER_ID `
+          -PrNumber $env:CONTENT_PUBLISHER_PR_NUMBER `
+          -AppendSeparator $env:CONTENT_PUBLISHER_APPEND_SEPARATOR `
           -FailOnError $failOnError `
           -GarbageCollector $gcEnabled
