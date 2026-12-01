@@ -28,10 +28,12 @@ jobs:
           (0|[1-9][0-9]*)\.
           (0|[1-9][0-9]*)
           (?:-
-            (?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)
-            (?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*
+            (?<Prerelease>
+              (?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)
+              (?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*
+            )
           )?
-          (?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?
+          (?:\+(?<Build>[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?
           $
           '@
 
@@ -39,6 +41,11 @@ jobs:
           if (-not $VersionMatch.Success) {
             Write-Error "Tag must be a valid SemVer 2.0.0 version prefixed with v"
             exit 1
+          }
+
+          if ($VersionMatch.Groups['Prerelease'].Success -or $VersionMatch.Groups['Build'].Success) {
+            Write-Host "Prerelease/build tag detected; skipping major and minor tag updates."
+            exit 0
           }
 
           $Major = $VersionMatch.Groups[1].Value
