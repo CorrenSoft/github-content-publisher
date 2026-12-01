@@ -30,30 +30,43 @@ Channels supported:
 
 ## Permissions
 
-- `annotation`: requires no additional permissions.
-- `check-run`: requires `permissions: checks: write`.
-- `pull-request`: requires `permissions: issues: write`.
-- `summary`: requires no additional permissions.
+- GitHub automatically grants the `metadata: read` permission.
+- `annotation`: no additional repository permissions.
+- `summary`: no additional repository permissions.
+- `check-run`: grant `actions: read` to look up the current workflow job and `checks: write` to update its check-run.
+- `pull-request`: grant `pull-requests: write` to list, create, update, and delete PR comments.
+- `contents: read` is required only when the workflow uses `actions/checkout` or otherwise needs to read repository files (for example, with `body-file`). It is not required solely to publish content.
+
+The action uses `GITHUB_TOKEN` by default. When a workflow declares `permissions`, it replaces the default permissions set, so any required permissions must be listed explicitly.
 
 ## Examples
 
 ### PR sticky upsert (recommended with body-file)
 
 ```yaml
-- name: Publish PR comment (sticky upsert)
-uses: CorrenSoft/github-content-publisher@v0
-with:
-  channel: pull-request
-  mode: upsert
-  marker-id: plan
-  body-file: ./out/plan.md
+permissions:
+  contents: read
+  pull-requests: write
+
+steps:
+  - uses: actions/checkout@v7
+  - uses: CorrenSoft/github-content-publisher@v0
+    with:
+      channel: pull-request
+      mode: upsert
+      body-file: ./out/report.md
 ```
 
 ### PR Append
 
 ```yaml
-- name: Append section to PR comment
-  uses: CorrenSoft/github-content-publisher@v0
+permissions:
+  contents: read
+  pull-requests: write
+
+steps:
+  - uses: actions/checkout@v7
+  - uses: CorrenSoft/github-content-publisher@v0
   with:
     channel: pull-request
     mode: append
@@ -89,6 +102,7 @@ with:
 ```yaml
 permissions:
   contents: read
+  actions: read
   checks: write
 
 steps:
