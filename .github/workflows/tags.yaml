@@ -1,0 +1,66 @@
+name: Tag new version
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  move-tags:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  
+      - name: Redefine Mayor and Minor
+        shell: pwsh
+        run: |
+          Write-Host "GITHUB_REF: $env:GITHUB_REF"
+
+          $SemVerPattern = @'
+          (?x)
+          ^refs/tags/v
+          (0|[1-9][0-9]*)\.
+          (0|[1-9][0-9]*)\.
+          (0|[1-9][0-9]*)
+          (?:-
+            (?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)
+            (?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*
+          )?
+          (?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?
+          $
+          '@
+
+          $VersionMatch = [regex]::Match($env:GITHUB_REF, $SemVerPattern)
+          if (-not $VersionMatch.Success) {
+            Write-Error "Tag must be a valid SemVer 2.0.0 version prefixed with v"
+            exit 1
+          }
+
+          $Major = $VersionMatch.Groups[1].Value
+          $Minor = $VersionMatch.Groups[2].Value
+          $Patch = $VersionMatch.Groups[3].Value
+
+          $MajorTag = "v$Major"
+          $MinorTag = "v$Major.$Minor"
+
+          Write-Host "Version detected:"
+          Write-Host "  Major: $Major"
+          Write-Host "  Minor: $Minor"
+          Write-Host "  Patch: $Patch"
+          Write-Host "Moving tags:"
+          Write-Host "  $MajorTag"
+          Write-Host "  $MinorTag"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git tag -f $MajorTag
+          git tag -f $MinorTag
+
+          git push origin --force "refs/tags/${MajorTag}:refs/tags/${MajorTag}"
+          git push origin --force "refs/tags/${MinorTag}:refs/tags/${MinorTag}"
