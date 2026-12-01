@@ -39,9 +39,6 @@ Channels supported:
 
 The action uses `GITHUB_TOKEN` by default. When a workflow declares `permissions`, it replaces the default permissions set, so any required permissions must be listed explicitly.
 
-
-
-
 ## Examples
 
 ### PR sticky upsert (recommended with body-file)
